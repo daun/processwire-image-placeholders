@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- Allow `composer/installers` v2.
+
 ## 0.5.0
 
 - Make placeholder method hookable (@SkyLundy)
