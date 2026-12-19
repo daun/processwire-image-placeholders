@@ -102,7 +102,10 @@ class ImagePlaceholders extends WireData implements Module, ConfigurableModule
 		$image->filedata("image-placeholder-type", $type);
 		$image->filedata("image-placeholder-data", $data);
 		$image->filedata("image-placeholder-created", time());
+
+		$of = $image->page->of(false);
 		$image->page->save($image->field->name, ["quiet" => true, "noHooks" => true]);
+		$image->page->of($of);
 	}
 
 	protected function clearPlaceholder(Pageimage $image): bool
@@ -112,7 +115,11 @@ class ImagePlaceholders extends WireData implements Module, ConfigurableModule
 		$image->filedata(false, "image-placeholder-data");
 		$image->filedata(false, "image-placeholder-created");
 		$after = $image->filedata("image-placeholder-data");
+
+		$of = $image->page->of(false);
 		$image->page->save($image->field->name, ["quiet" => true, "noHooks" => true]);
+		$image->page->of($of);
+
 		return $before !== $after;
 	}
 
@@ -133,7 +140,7 @@ class ImagePlaceholders extends WireData implements Module, ConfigurableModule
 		return [null, null];
 	}
 
-	protected function getPlaceholderDataUri(Pageimage $image, int $width = 0, int $height = 0): string
+	protected function ___getPlaceholderDataUri(Pageimage $image, int $width = 0, int $height = 0): string
 	{
 		[$type, $placeholder] = $this->getPlaceholder($image, false);
 		if (!$placeholder) return '';

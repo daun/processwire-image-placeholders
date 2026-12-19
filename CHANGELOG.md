@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0
+
+- Make placeholder method hookable (@SkyLundy)
+
+## 0.4.0
+
+- Add option to globally disable placeholder generation (@SkyLundy)
+
+## 0.3.1
+
+- Fix error when cloning page
+- Ensure correct otuput formatting on save
+
 ## 0.3.0
 
 - Cache generated placeholder data uris
