@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2
+
+- Correct the version shown in the ProcessWire admin.
+
 ## 0.5.1
 
 - Allow `composer/installers` v2.
