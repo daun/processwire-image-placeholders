@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Output placeholder data URIs as WebP
+- Fix cached placeholders being returned for a different size
+
 ## 0.5.2
 
 - Correct the version shown in the ProcessWire admin.
