@@ -22,7 +22,7 @@ class PlaceholderAverageColor extends Placeholder {
 		return '';
 	}
 
-	public static function generateDataURI(string $hash, int $width = 0, int $height = 0): string {
+	public static function generateDataURI(string $hash, int $width = 0, int $height = 0, string $format = 'webp'): string {
 		if (!$hash || $width <= 0 || $height <= 0) {
 			return static::$fallback;
 		}
@@ -31,8 +31,8 @@ class PlaceholderAverageColor extends Placeholder {
 		if (count($rgba) < 3) {
 			return static::$fallback;
 		}
-		[$r, $g, $b, $a] = $rgba;
-		return Image::generateDataURIFromRGBA($r, $g, $b, $a);
+		[$r, $g, $b, $a] = $rgba + [3 => 255];
+		return Image::generateDataURIFromRGBA((int) $r, (int) $g, (int) $b, (int) $a, $format);
 	}
 
 
@@ -48,10 +48,14 @@ class PlaceholderAverageColor extends Placeholder {
 
 	protected static function readAverageImageColorUsingGD(string $contents): array {
 		$image = @imagecreatefromstring($contents);
-		$image = imagescale($image, 1, 1);
-		$rgba = imagecolorsforindex($image, imagecolorat($image, 0, 0));
-		imagedestroy($image);
-		return array_slice(array_values($rgba), 0, 4);
+		if (!$image) return [];
+		$dst = imagecreatetruecolor(1, 1);
+		imagealphablending($dst, false);
+		imagesavealpha($dst, true);
+		imagecopyresampled($dst, $image, 0, 0, 0, 0, 1, 1, imagesx($image), imagesy($image));
+		$rgba = imagecolorsforindex($dst, imagecolorat($dst, 0, 0));
+		$alpha = (int) round((127 - $rgba['alpha']) * 255 / 127);
+		return [$rgba['red'], $rgba['green'], $rgba['blue'], $alpha];
 	}
 
 	protected static function readAverageImageColorUsingImagick(string $contents): array {

@@ -3,6 +3,7 @@
 use Daun\Image;
 use Daun\Placeholders\PlaceholderAverageColor;
 use Daun\Placeholders\PlaceholderBlurHash;
+use Daun\Placeholders\PlaceholderNone;
 use Daun\Placeholders\PlaceholderThumbHash;
 
 // Register the private namespace used by this module
@@ -40,8 +41,8 @@ class ImagePlaceholders extends WireData implements Module, ConfigurableModule
 
 		// Add `$image->lqip($width, $height)` method that returns the placeholder in a given size
 		$this->addHookMethod('Pageimage::lqip', function (HookEvent $event) {
-			$width = (int) $event->arguments(0) ?: 0;
-			$height = (int) $event->arguments(1) ?: 0;
+			$width = max(0, (int) $event->arguments(0));
+			$height = max(0, (int) $event->arguments(1));
 			$event->return = $this->getPlaceholderDataUri($event->object, $width, $height);
 		});
 	}
@@ -145,19 +146,26 @@ class ImagePlaceholders extends WireData implements Module, ConfigurableModule
 		[$type, $placeholder] = $this->getPlaceholder($image, false);
 		if (!$placeholder) return '';
 
-		$width = $width ?: $this->defaultLqipWidth;
-		$height = $height ?: floor($width / ($image->width / $image->height));
+		$width = $width > 0 ? $width : $this->defaultLqipWidth;
+		if ($height <= 0) {
+			if (!$image->width || !$image->height) return '';
+			$height = max(1, (int) floor($width / ($image->width / $image->height)));
+		}
+		$format = Image::resolveOutputFormat($this->placeholder_format ?: 'webp');
 
-		$key = $this->wire()->sanitizer->pageName("{$image->field->name}-{$type}-{$placeholder}", false, 255);
+		// Hash the placeholder: the page name sanitizer lowercases, which would collide base64 hashes
+		// Leave room for the "image-placeholders__" WireCache namespace prefix (20 chars) within 255 chars
+		$hash = md5($placeholder);
+		$key = $this->wire()->sanitizer->pageName("{$image->field->name}-{$type}-{$format}-{$width}x{$height}-{$hash}", false, 235);
 
 		try {
-			return $this->wire()->cache->getFor('image-placeholders', $key, WireCache::expireMonthly, function () use ($type, $placeholder, $width, $height) {
+			return $this->wire()->cache->getFor('image-placeholders', $key, WireCache::expireMonthly, function () use ($type, $placeholder, $width, $height, $format) {
 				if ($this->placeholder_generation_disabled) {
 					return '';
 				}
 
 				$handler = $this->getPlaceholderGenerator($type);
-				return $handler::generateDataURI($placeholder, $width, $height);
+				return $handler::generateDataURI($placeholder, $width, $height, $format);
 			});
 		} catch (\Throwable $e) {
 			$this->wire()->error($e->getMessage());

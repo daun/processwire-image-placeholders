@@ -9,6 +9,7 @@ class ImagePlaceholdersConfig extends ModuleConfig
 	{
 		return [
 			'placeholder_generation_disabled' => 0,
+			'placeholder_format' => 'webp',
 		];
 	}
 
@@ -28,6 +29,20 @@ class ImagePlaceholdersConfig extends ModuleConfig
 		  'description' => __('Globally disable placeholder image generation for all fields. Existing placeholder images will not be affected.'),
 		  'checkedValue' => 1,
 		  'uncheckedValue' => 0
+		]);
+
+		$inputfields->add([
+		  'type' => 'InputfieldRadios',
+		  'name' => 'placeholder_format',
+		  'label' => __('Placeholder Image Format'),
+		  'columnWidth' => 100,
+		  'defaultValue' => $this->getDefaults()['placeholder_format'],
+		  'description' => __('Image format of the placeholder data URIs. WebP is much smaller. If the server cannot encode WebP, PNG is used instead.'),
+		  'options' => [
+		    'webp' => __('WebP'),
+		    'png' => __('PNG'),
+		  ],
+		  'optionColumns' => 1,
 		]);
 
 		return $inputfields;

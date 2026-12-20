@@ -13,7 +13,7 @@ class PlaceholderBlurHash extends Placeholder {
 	protected static int $compX = 4;
 	protected static int $compY = 3;
 	protected static int $maxInputSize = 200;
-	protected static int $calcSize = 200;
+	protected static int $maxDecodeSize = 64;
 
 	public static function generatePlaceholder(Pageimage $image): string {
 		$contents = Image::readImageContents($image->filename);
@@ -28,22 +28,22 @@ class PlaceholderBlurHash extends Placeholder {
 		}
 	}
 
-	public static function generateDataURI(string $hash, int $width = 0, int $height = 0): string {
+	public static function generateDataURI(string $hash, int $width = 0, int $height = 0, string $format = 'webp'): string {
 		if (!$hash || $width <= 0 || $height <= 0) {
 			return static::$fallback;
 		}
 
-		[$calcWidth, $calcHeight] = Image::contain($width, $height, static::$calcSize);
+		[$decodeWidth, $decodeHeight] = ($width > static::$maxDecodeSize || $height > static::$maxDecodeSize)
+			? Image::contain($width, $height, static::$maxDecodeSize)
+			: [$width, $height];
 
 		try {
-			$pixels = Blurhash::decode($hash, $calcWidth, $calcHeight);
-		} catch (\Exception $e) {
-			throw new \Exception("Error decoding blurhash: {$e->getMessage()}");
+			$pixels = Blurhash::decode($hash, $decodeWidth, $decodeHeight);
+		} catch (\Throwable $e) {
+			throw new \Exception("Error decoding blurhash: {$e->getMessage()}", 0, $e);
 		}
 
-		$image = static::generateImageFromPixelMatrix($pixels, $width, $height);
-		$data = base64_encode($image);
-		return "data:image/png;base64,{$data}";
+		return static::generateImageFromPixelMatrix($pixels, $decodeWidth, $decodeHeight, $format, $width, $height);
 	}
 
 	protected static function generatePixelMatrixFromImage(?string $contents): array {
@@ -72,32 +72,26 @@ class PlaceholderBlurHash extends Placeholder {
 		return $pixels;
 	}
 
-	protected static function generateImageFromPixelMatrix(array $pixels, int $width, int $height): string {
+	protected static function generateImageFromPixelMatrix(
+		array $pixels,
+		int $width,
+		int $height,
+		string $format,
+		?int $outputWidth = null,
+		?int $outputHeight = null
+	): string {
 		if (!$pixels || !count($pixels)) {
-			return '';
+			return static::$fallback;
 		}
 
-		[$calcWidth, $calcHeight] = Image::contain($width, $height, static::$calcSize);
-		$image = imagecreatetruecolor($calcWidth, $calcHeight);
-		for ($y = 0; $y < $calcHeight; $y++) {
-			for ($x = 0; $x < $calcWidth; $x++) {
+		$rgba = [];
+		for ($y = 0; $y < $height; $y++) {
+			for ($x = 0; $x < $width; $x++) {
 				[$r, $g, $b] = $pixels[$y][$x];
-				$r = max(0, min(255, $r));
-				$g = max(0, min(255, $g));
-				$b = max(0, min(255, $b));
-				$allocate = imagecolorallocate($image, $r, $g, $b);
-				imagesetpixel($image, $x, $y, $allocate);
+				array_push($rgba, $r, $g, $b, 255);
 			}
 		}
 
-		$image = imagescale($image, $width, -1);
-
-		ob_start();
-		imagepng($image);
-		$contents = ob_get_contents();
-		ob_end_clean();
-		imagedestroy($image);
-
-		return $contents;
+		return Image::encodeDataURI($rgba, $width, $height, $format, $outputWidth, $outputHeight);
 	}
 }

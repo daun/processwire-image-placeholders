@@ -60,12 +60,15 @@ existing site, you can also choose to batch-generate placeholders for any existi
 
 ![Field settings dialog](assets/field-settings.png)
 
+Placeholders are output as WebP by default. To output PNG instead, change the image format in the
+module settings. If the server can't encode WebP, PNG is used automatically.
+
 ## Usage
 
 Accessing an image's `lqip` property will return a data URI string of its placeholder.
 
 ```php
-$page->image->lqip; // data:image/png;base64,R0lGODlhEAAQAMQAA
+$page->image->lqip; // data:image/webp;base64,UklGRo4AAABXRUJQ
 ```
 
 Accessing it as a method allows setting a custom width and/or height of the placeholder.
