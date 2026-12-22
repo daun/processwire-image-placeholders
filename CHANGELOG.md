@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+
+- Exclude `.github` folder from package
+
 ## 0.7.0
 
 - Preload cached placeholders on pages with many images
