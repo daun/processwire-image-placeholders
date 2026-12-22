@@ -10,6 +10,7 @@ class ImagePlaceholdersConfig extends ModuleConfig
 		return [
 			'placeholder_generation_disabled' => 0,
 			'placeholder_format' => 'webp',
+			'placeholder_preload' => 1,
 		];
 	}
 
@@ -43,6 +44,17 @@ class ImagePlaceholdersConfig extends ModuleConfig
 		    'png' => __('PNG'),
 		  ],
 		  'optionColumns' => 1,
+		]);
+
+		$inputfields->add([
+		  'type' => 'InputfieldCheckbox',
+		  'name' => 'placeholder_preload',
+		  'label' => __('Preload cached placeholders'),
+		  'columnWidth' => 100,
+		  'defaultValue' => $this->getDefaults()['placeholder_preload'],
+		  'description' => __('On pages with three or more different placeholders, load all cached placeholders with a single query instead of one query per image. Skipped on sites with more than 5,000 cached placeholders.'),
+		  'checkedValue' => 1,
+		  'uncheckedValue' => 0
 		]);
 
 		return $inputfields;

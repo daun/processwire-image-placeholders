@@ -1,5 +1,6 @@
 <?php namespace ProcessWire;
 
+use Daun\CachesDataUris;
 use Daun\Image;
 use Daun\Placeholders\PlaceholderAverageColor;
 use Daun\Placeholders\PlaceholderBlurHash;
@@ -11,6 +12,8 @@ wire('classLoader')->addNamespace('Daun', __DIR__ . '/lib');
 
 class ImagePlaceholders extends WireData implements Module, ConfigurableModule
 {
+	use CachesDataUris;
+
 	protected int $defaultLqipWidth = 20;
 	protected array $generators = [];
 
@@ -159,7 +162,7 @@ class ImagePlaceholders extends WireData implements Module, ConfigurableModule
 		$key = $this->wire()->sanitizer->pageName("{$image->field->name}-{$type}-{$format}-{$width}x{$height}-{$hash}", false, 235);
 
 		try {
-			return $this->wire()->cache->getFor('image-placeholders', $key, WireCache::expireMonthly, function () use ($type, $placeholder, $width, $height, $format) {
+			return $this->getCachedDataUri($key, function () use ($type, $placeholder, $width, $height, $format) {
 				if ($this->placeholder_generation_disabled) {
 					return '';
 				}
@@ -225,7 +228,7 @@ class ImagePlaceholders extends WireData implements Module, ConfigurableModule
 			}
 		}
 
-		$this->wire()->cache->deleteFor('image-placeholders', "{$field->name}-*");
+		$this->deleteCachedDataUris("{$field->name}-*");
 
 		$this->message(sprintf($this->_('Removed %d placeholders of %d images in field `%s`'), $removed, $total, $field->name));
 	}
