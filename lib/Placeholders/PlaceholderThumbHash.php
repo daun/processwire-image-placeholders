@@ -24,17 +24,25 @@ class PlaceholderThumbHash extends Placeholder {
 		}
 	}
 
-	public static function generateDataURI(string $hash, int $width = 0, int $height = 0): string {
+	public static function generateDataURI(string $hash, int $width = 0, int $height = 0, string $format = 'webp'): string {
 		if (!$hash || $width <= 0 || $height <= 0) {
 			return static::$fallback;
 		}
 
 		try {
 			$hash = Thumbhash::convertStringToHash($hash);
-			return Thumbhash::toDataURL($hash);
-		} catch (\Exception $e) {
-			throw new \Exception("Error decoding thumbhash: {$e->getMessage()}");
+			['w' => $w, 'h' => $h, 'rgba' => $rgba] = Thumbhash::hashToRGBA($hash);
+		} catch (\Throwable $e) {
+			throw new \Exception("Error decoding thumbhash: {$e->getMessage()}", 0, $e);
 		}
+
+		$w = (int) $w;
+		$h = (int) $h;
+		if ($w <= 0 || $h <= 0) {
+			return static::$fallback;
+		}
+
+		return Image::encodeDataURI($rgba, $w, $h, $format);
 	}
 
 	protected static function generatePixelMatrixFromImage(?string $contents): array {
