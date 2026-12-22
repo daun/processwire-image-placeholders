@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+
+- Preload cached placeholders on pages with many images
+
 ## 0.6.0
 
 - Output placeholder data URIs as WebP
